@@ -1,9 +1,8 @@
-# AI-WAF: ML-Enhanced Web Application Firewall
+# Reverse Proxy Web Application Firewall
 
 A reverse-proxy WAF that layers signature rules, an ML classifier and automated
 response, with structured telemetry and a live dashboard. Includes its own
 deliberately vulnerable lab app, so no Docker or database install is needed.
-For academic/lab use only.
 
 ## Architecture
 
@@ -104,30 +103,3 @@ Never enable it in a real deployment: clients could spoof their IP.
 | `BLOCK_SCANNER_UA` | `1` | Block sqlmap/nikto/... user-agents |
 | `SECURITY_HEADERS` | `1` | Add hardening headers |
 
-## Evaluation for your report (WAF on vs off)
-
-Optional: install sqlmap (`pip install sqlmap`, or download it from sqlmap.org).
-
-```
-:: Baseline: attack the app directly (no WAF)
-sqlmap -u "http://127.0.0.1:8081/item?id=1" --batch --tables
-
-:: Protected: same attack through the WAF. Use --random-agent, otherwise the
-:: scanner user-agent rule blocks sqlmap before payload inspection is even tested.
-sqlmap -u "http://127.0.0.1:5000/item?id=1" --batch --tables --random-agent
-```
-Expected: directly, sqlmap finds the injection and dumps the table names (`products`, `users`);
-through the WAF, requests are blocked and the IP is auto-banned. Screenshot both runs plus the
-dashboard. Delete `vuln.db` or restart `vulnapp.py` to reset the data.
-
-Compare detection layers by restarting the WAF with `DETECTORS=rules`, `DETECTORS=ml`
-and the default `rules,ml`, then count blocked payloads and benign false positives in
-`events.jsonl` (or on the dashboard). That comparison is your evidence that the hybrid
-design adds value.
-
-## Known limitations (good for the report)
-- Only request values (path, query, form, JSON) are inspected, not headers or cookies.
-- Default training data is synthetic, so metrics on it are optimistic. Merge a real dataset via `data.csv` (columns `payload,label`).
-- Bans and rate-limit counters are in memory and reset when the WAF restarts.
-- Plain HTTP only; no TLS termination. Single process.
-- Signature rules and the ML model can both be evaded by novel encodings.
